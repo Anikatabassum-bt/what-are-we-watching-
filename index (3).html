@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>What Are We Watching?</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@400;500;600&display=swap');
+  body { margin: 0; }
+  #lb-error-banner {
+    display: none; position: fixed; top: 0; left: 0; right: 0;
+    background: #ffe1e1; color: #8a0000; padding: 14px 18px;
+    font-family: monospace; font-size: 13px; z-index: 9999; white-space: pre-wrap;
+    border-bottom: 3px solid #d40000;
+  }
+</style>
+</head>
+<body>
+<div id="lb-error-banner"></div>
+<div id="root">
+  <div style="padding:60px 20px;text-align:center;font-family:sans-serif;color:#999;">Loading&hellip;</div>
+</div>
+
+<script>
+  function lbShowError(msg) {
+    var el = document.getElementById('lb-error-banner');
+    if (!el) return;
+    el.style.display = 'block';
+    el.textContent = 'Something went wrong: ' + msg;
+  }
+  window.onerror = function (msg, src, line, col) {
+    lbShowError(msg + ' (script: ' + src + ', line ' + line + ')');
+  };
+  window.addEventListener('unhandledrejection', function (e) {
+    lbShowError('unhandled promise rejection: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+
+  // Session-only storage: whatever a visitor adds lives in their own browser tab
+  // and disappears the moment they close it. Nothing is ever sent anywhere else.
+  window.storage = {
+    get: async function (key) {
+      var v = sessionStorage.getItem(key);
+      return v !== null ? { key: key, value: v, shared: false } : null;
+    },
+    set: async function (key, value) {
+      try {
+        sessionStorage.setItem(key, value);
+        return { key: key, value: value, shared: false };
+      } catch (e) {
+        return null;
+      }
+    },
+  };
+
+  // Watchdog: if the app never replaces the loading placeholder, say so on the page.
+  setTimeout(function () {
+    var root = document.getElementById('root');
+    if (root && root.textContent.indexOf('Loading') !== -1) {
+      lbShowError(
+        'the app never started. This usually means react.production.min.js or react-dom.production.min.js failed to load ' +
+        '(check your internet connection, or a browser extension / antivirus blocking unpkg.com).'
+      );
+    }
+  }, 4000);
+</script>
+
+<script>
+if (typeof React === 'undefined' || typeof ReactDOM === 'undefined') {
+  lbShowError('React did not load from unpkg.com. Check your internet connection or any script-blocking extensions.');
+} else {
+try {
+var h = React.createElement;
+var useState = React.useState;
+var useEffect = React.useEffect;
+var useRef = React.useRef;
+
+var DEFAULT_LINEUP = [
+  "Pretty Woman", "Green Card", "Boomerang", "Housesitter", "Singles",
+  "The Cutting Edge", "Groundhog Day", "Sleepless in Seattle", "Benny & Joon",
+  "Untamed Heart", "Made in America", "Four Weddings and a Funeral",
+  "It Could Happen to You", "Only You", "Reality Bites", "Speechless",
+  "Corrina, Corrina", "While You Were Sleeping", "Clueless", "French Kiss",
+  "Forget Paris", "The American President", "Sabrina", "Nine Months",
+  "Waiting to Exhale", "One Fine Day", "The Truth About Cats & Dogs",
+  "Jerry Maguire", "Multiplicity", "She's the One", "Emma",
+  "The Preacher's Wife", "My Best Friend's Wedding", "Addicted to Love",
+  "Picture Perfect", "As Good As It Gets", "'Til There Was You",
+  "Sliding Doors", "The Wedding Singer", "There's Something About Mary",
+  "You've Got Mail", "Ever After", "Practical Magic",
+  "The Object of My Affection", "How Stella Got Her Groove Back",
+  "Kissing a Fool", "Never Been Kissed", "Notting Hill", "Runaway Bride",
+  "10 Things I Hate About You"
+];
+
+var QUOTES = [
+  { quote: "Cinderella wore heels on Hollywood Boulevard.", movie: "Pretty Woman" },
+  { quote: "Married for a green card, falling for real.", movie: "Green Card" },
+  { quote: "The player finally meets his match.", movie: "Boomerang" },
+  { quote: "One little lie turns into an entire life.", movie: "Housesitter" },
+  { quote: "Twentysomethings figuring out love, one apartment over.", movie: "Singles" },
+  { quote: "A diva and a hockey player, gliding toward something real.", movie: "The Cutting Edge" },
+  { quote: "He got one day to get it right, over and over.", movie: "Groundhog Day" },
+  { quote: "Two strangers, one radio show, one enormous coincidence.", movie: "Sleepless in Seattle" },
+  { quote: "Love shows up looking like a silent film star.", movie: "Benny & Joon" },
+  { quote: "A shy boy with a borrowed heart falls hard.", movie: "Untamed Heart" },
+  { quote: "A DNA test rewrites two families' whole story.", movie: "Made in America" },
+  { quote: "He kept missing the moment, until he didn't.", movie: "Four Weddings and a Funeral" },
+  { quote: "A cop splits a lottery ticket, and his whole life.", movie: "It Could Happen to You" },
+  { quote: "She chased a name across Italy and found someone else.", movie: "Only You" },
+  { quote: "Nobody in this apartment has a real plan, and that's the plan.", movie: "Reality Bites" },
+  { quote: "Two speechwriters on opposite sides fall for each other's words.", movie: "Speechless" },
+  { quote: "A housekeeper mends a family one bedtime story at a time.", movie: "Corrina, Corrina" },
+  { quote: "One rescue, one coma, one very tangled lie.", movie: "While You Were Sleeping" },
+  { quote: "A matchmaker in plaid gets a makeover of her own.", movie: "Clueless" },
+  { quote: "She flew to win him back and lost her heart elsewhere.", movie: "French Kiss" },
+  { quote: "A breakup story nobody can agree on, told over dinner.", movie: "Forget Paris" },
+  { quote: "Dating is complicated. Dating as President is worse.", movie: "The American President" },
+  { quote: "The chauffeur's daughter comes home all grown up.", movie: "Sabrina" },
+  { quote: "A baby is coming, whether he's ready or not.", movie: "Nine Months" },
+  { quote: "Four women hold their breath for men worth exhaling for.", movie: "Waiting to Exhale" },
+  { quote: "One impossible day, two single parents, zero childcare.", movie: "One Fine Day" },
+  { quote: "A radio host lets her gorgeous neighbor pretend to be her.", movie: "The Truth About Cats & Dogs" },
+  { quote: "A sports agent loses his job and finds everything else.", movie: "Jerry Maguire" },
+  { quote: "He cloned himself for more time and got a lot less.", movie: "Multiplicity" },
+  { quote: "Two brothers, two marriages, one big mess.", movie: "She's the One" },
+  { quote: "A matchmaker who should really stop matchmaking.", movie: "Emma" },
+  { quote: "An angel shows up to save a marriage, not just a man.", movie: "The Preacher's Wife" },
+  { quote: "She has four days to stop a wedding she was invited to ruin.", movie: "My Best Friend's Wedding" },
+  { quote: "Two exes team up to sabotage the people who replaced them.", movie: "Addicted to Love" },
+  { quote: "A fake fiance turns out to be the real complication.", movie: "Picture Perfect" },
+  { quote: "A difficult man, a sick dog, and a waitress who won't give up on him.", movie: "As Good As It Gets" },
+  { quote: "Two people keep almost meeting for a decade.", movie: "'Til There Was You" },
+  { quote: "One missed train splits her life into two versions.", movie: "Sliding Doors" },
+  { quote: "A jilted groom sings at everyone's wedding but his own.", movie: "The Wedding Singer" },
+  { quote: "Every old boyfriend hires a private investigator to win her back.", movie: "There's Something About Mary" },
+  { quote: "Business rivals by day, anonymous soulmates by night.", movie: "You've Got Mail" },
+  { quote: "A stepdaughter rewrites her own fairy tale.", movie: "Ever After" },
+  { quote: "Two witch sisters learn love is the real spell.", movie: "Practical Magic" },
+  { quote: "She falls for her roommate, who's in love with someone else.", movie: "The Object of My Affection" },
+  { quote: "A working mom finds herself again in Jamaica.", movie: "How Stella Got Her Groove Back" },
+  { quote: "A commitment-phobe tests his fiancee's loyalty and regrets it instantly.", movie: "Kissing a Fool" },
+  { quote: "An undercover reporter relives high school and finally gets it right.", movie: "Never Been Kissed" },
+  { quote: "A bookseller falls for the most famous woman in the world.", movie: "Notting Hill" },
+  { quote: "She's left three grooms at the altar, and a reporter wants to know why.", movie: "Runaway Bride" },
+  { quote: "He's paid to date her, then forgets it was ever a job.", movie: "10 Things I Hate About You" }
+];
+
+var C = {
+  cream: '#FFF9F3', blush: '#FFD9EC', hotPink: '#FF3E9E', hotPinkDeep: '#D6237E',
+  gold: '#D4A017', goldLight: '#F0CB6E', plum: '#4A1942', fadedPlum: '#8A6B85'
+};
+var DISPLAY_FONT = "'Dancing Script', 'Brush Script MT', cursive";
+var BODY_FONT = "'Poppins', 'Helvetica Neue', sans-serif";
+var SPIN_DELAYS = [55, 55, 65, 75, 85, 100, 120, 145, 175, 215, 265, 330, 410, 500];
+
+function PlusIcon() {
+  return h('span', { style: { fontSize: '20px', fontWeight: 700, color: '#fff', lineHeight: 1 } }, '+');
+}
+function SparkleIcon(props) {
+  return h('svg', { width: 17, height: 17, viewBox: '0 0 24 24', fill: props.color, className: props.spinning ? 'lb-spin' : '' },
+    h('path', { d: 'M12 2 L14.2 9.2 L21.5 12 L14.2 14.8 L12 22 L9.8 14.8 L2.5 12 L9.8 9.2 Z' })
+  );
+}
+
+function LegallyBlondePicker() {
+  var lineupState = useState([]); var lineup = lineupState[0], setLineup = lineupState[1];
+  var newTitleState = useState(''); var newTitle = newTitleState[0], setNewTitle = newTitleState[1];
+  var loadingState = useState(true); var loading = loadingState[0], setLoading = loadingState[1];
+  var storageOkState = useState(true); var storageOk = storageOkState[0], setStorageOk = storageOkState[1];
+  var spinningState = useState(false); var isSpinning = spinningState[0], setIsSpinning = spinningState[1];
+  var displayState = useState(null); var display = displayState[0], setDisplay = displayState[1];
+  var lookNumState = useState('01'); var lookNum = lookNumState[0], setLookNum = lookNumState[1];
+  var winnerState = useState(null); var winner = winnerState[0], setWinner = winnerState[1];
+  var quoteIdxState = useState(0); var quoteIdx = quoteIdxState[0], setQuoteIdx = quoteIdxState[1];
+  var timeoutsRef = useRef([]);
+
+  useEffect(function () {
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+    var interval = setInterval(function () {
+      setQuoteIdx(function (i) { return (i + 1) % QUOTES.length; });
+    }, 2600);
+    return function () { clearInterval(interval); };
+  }, []);
+
+  useEffect(function () {
+    var cancelled = false;
+    (async function () {
+      try {
+        var result = await window.storage.get('lb-watch-lineup');
+        if (!cancelled) {
+          if (result && result.value) {
+            var parsed = JSON.parse(result.value);
+            setLineup(Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_LINEUP);
+          } else {
+            setLineup(DEFAULT_LINEUP);
+          }
+        }
+      } catch (e) {
+        if (!cancelled) { setLineup(DEFAULT_LINEUP); setStorageOk(false); }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return function () { cancelled = true; };
+  }, []);
+
+  async function persist(list) {
+    try {
+      var res = await window.storage.set('lb-watch-lineup', JSON.stringify(list));
+      if (!res) setStorageOk(false);
+    } catch (e) { setStorageOk(false); }
+  }
+
+  function addTitle() {
+    var t = newTitle.trim();
+    if (!t) return;
+    var next = lineup.concat([t]);
+    setLineup(next); setNewTitle(''); persist(next);
+  }
+  function removeTitle(idx) {
+    var removed = lineup[idx];
+    var next = lineup.filter(function (_, i) { return i !== idx; });
+    setLineup(next); persist(next);
+    if (winner && winner === removed) setWinner(null);
+  }
+  function resetLineup() {
+    setLineup(DEFAULT_LINEUP); persist(DEFAULT_LINEUP); setWinner(null); setDisplay(null);
+  }
+  function clearAllTimeouts() {
+    timeoutsRef.current.forEach(clearTimeout); timeoutsRef.current = [];
+  }
+  useEffect(function () { return clearAllTimeouts; }, []);
+
+  function spin() {
+    if (lineup.length < 2 || isSpinning) return;
+    clearAllTimeouts(); setWinner(null); setIsSpinning(true);
+    var finalWinner = lineup[Math.floor(Math.random() * lineup.length)];
+    var elapsed = 0;
+    SPIN_DELAYS.forEach(function (d, i) {
+      elapsed += d;
+      var isLast = i === SPIN_DELAYS.length - 1;
+      var id = setTimeout(function () {
+        if (isLast) {
+          setDisplay(finalWinner);
+          setLookNum(String(lineup.indexOf(finalWinner) + 1).padStart(2, '0'));
+          setIsSpinning(false); setWinner(finalWinner);
+        } else {
+          var r = lineup[Math.floor(Math.random() * lineup.length)];
+          setDisplay(r);
+          setLookNum(String(Math.floor(Math.random() * 89) + 1).padStart(2, '0'));
+        }
+      }, elapsed);
+      timeoutsRef.current.push(id);
+    });
+  }
+
+  var canSpin = lineup.length >= 2 && !isSpinning;
+
+  var cssText =
+    "@keyframes lbShimmer { 0% { transform: translate(-60%, -60%) rotate(20deg); } 100% { transform: translate(60%, 60%) rotate(20deg); } }" +
+    "@keyframes lbPulse { 0%, 100% { opacity: 0.35; transform: scale(1); } 50% { opacity: 0.6; transform: scale(1.06); } }" +
+    "@keyframes lbBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }" +
+    "@keyframes lbIn { 0% { opacity: 0; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }" +
+    "@keyframes lbSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }" +
+    ".lb-spin { animation: lbSpin 0.9s linear infinite; }" +
+    ".lb-input::placeholder { color: " + C.fadedPlum + "; opacity: 0.7; }" +
+    ".lb-input:focus { outline: 2px solid " + C.hotPink + "; outline-offset: 1px; }" +
+    ".lb-btn:focus-visible { outline: 2px solid " + C.hotPinkDeep + "; outline-offset: 2px; }" +
+    "@media (prefers-reduced-motion: reduce) { .lb-shimmer, .lb-glow, .lb-dot, .lb-spin { animation: none !important; } }";
+
+  return h('div', { className: 'min-h-screen w-full flex items-start justify-center px-4 py-8', style: { background: 'linear-gradient(180deg, ' + C.cream + ', #FFF1F8)', fontFamily: BODY_FONT } },
+    h('style', null, cssText),
+    h('div', { className: 'w-full max-w-sm' },
+      h('div', { className: 'flex items-center gap-2 mb-1' },
+        h('span', { style: { fontSize: '22px' } }, '\uD83D\uDC97'),
+        h('h1', { style: { fontFamily: DISPLAY_FONT, color: C.hotPinkDeep, letterSpacing: '0.01em' }, className: 'text-4xl leading-none' }, 'What Are We Watching?')
+      ),
+      h('p', { style: { color: C.fadedPlum }, className: 'text-xs mb-6 tracking-wide' }, 'bend, snap, and let fate decide'),
+
+      h('div', { className: 'flex items-center justify-between px-1 mb-3' },
+        h('span', { style: { color: C.gold, fontSize: '11px', letterSpacing: '0.12em', fontWeight: 600 } }, 'LOOK ' + lookNum),
+        h('span', { className: 'flex items-center gap-1.5' },
+          h('span', { className: isSpinning ? 'lb-dot' : '', style: { width: 7, height: 7, borderRadius: '999px', background: isSpinning ? C.hotPink : C.goldLight, animation: isSpinning ? 'lbBlink 0.6s infinite' : 'none' } }),
+          h('span', { style: { color: isSpinning ? C.hotPinkDeep : C.gold, fontSize: '11px', letterSpacing: '0.1em', fontWeight: 600 } }, isSpinning ? 'DECIDING' : 'READY')
+        )
+      ),
+
+      h('div', { className: 'relative flex justify-center mb-5', style: { height: '250px' } },
+        isSpinning ? h('div', { className: 'lb-glow absolute rounded-full pointer-events-none', style: { width: '250px', height: '250px', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, ' + C.hotPink + '55, transparent 70%)', animation: 'lbPulse 1s ease-in-out infinite', filter: 'blur(8px)' } }) : null,
+        h('div', { className: 'relative rounded-full flex items-center justify-center text-center overflow-hidden', style: { width: '230px', height: '230px', background: 'radial-gradient(circle at 35% 28%, #FFFFFF, ' + C.blush + ' 75%)', border: '7px solid ' + C.gold, boxShadow: '0 0 0 3px ' + C.hotPink + '30, 0 10px 28px rgba(212,160,23,0.3)' } },
+          h('div', { className: 'absolute pointer-events-none', style: { top: '-15%', left: '-25%', width: '65%', height: '150%', background: 'linear-gradient(120deg, rgba(255,255,255,0.6), rgba(255,255,255,0) 60%)', transform: 'rotate(20deg)' } }),
+          isSpinning ? h('div', { className: 'lb-shimmer absolute pointer-events-none', style: { top: '-20%', left: '-20%', width: '55%', height: '140%', background: 'linear-gradient(120deg, rgba(255,255,255,0.7), rgba(255,255,255,0) 70%)', animation: 'lbShimmer 1.4s ease-in-out infinite alternate' } }) : null,
+          h('div', { className: 'px-6', style: { maxWidth: '190px' } },
+            loading ? h('span', { style: { color: C.fadedPlum, fontSize: '13px', letterSpacing: '0.04em' } }, 'getting ready\u2026') :
+            winner ? h('div', { key: winner, style: { animation: 'lbIn 0.35s ease-out' } },
+              h('div', { style: { color: C.gold, fontSize: '10px', letterSpacing: '0.15em', marginBottom: '6px', fontWeight: 600 } }, "TONIGHT'S PICK"),
+              h('div', { style: { fontFamily: DISPLAY_FONT, color: C.hotPinkDeep, fontSize: '26px', lineHeight: 1.1 } }, winner)
+            ) :
+            isSpinning ? h('div', { style: { fontFamily: DISPLAY_FONT, color: C.plum, fontSize: '24px', opacity: 0.85 } }, display) :
+            h('span', { style: { color: C.fadedPlum, fontSize: '12px', letterSpacing: '0.03em' } }, "tap bend & snap to pick tonight's movie")
+          )
+        )
+      ),
+
+      h('button', {
+        onClick: spin, disabled: !canSpin,
+        className: 'lb-btn w-full flex items-center justify-center gap-2 rounded-full py-3.5 mb-2 transition-transform active:translate-y-0.5',
+        style: {
+          fontFamily: BODY_FONT, fontWeight: 600, fontSize: '15px', letterSpacing: '0.08em',
+          color: canSpin ? '#FFFFFF' : C.fadedPlum,
+          background: canSpin ? 'linear-gradient(135deg, ' + C.hotPink + ', ' + C.hotPinkDeep + ')' : C.blush,
+          border: canSpin ? '2px solid ' + C.gold : '2px solid transparent',
+          cursor: canSpin ? 'pointer' : 'not-allowed',
+          boxShadow: canSpin ? '0 4px 14px rgba(214,35,126,0.35)' : 'none'
+        }
+      },
+        h(SparkleIcon, { spinning: isSpinning, color: canSpin ? '#FFFFFF' : C.fadedPlum }),
+        isSpinning ? 'SNAPPING' : 'BEND AND SNAP'
+      ),
+
+      (lineup.length < 2 && !loading) ? h('p', { style: { color: C.fadedPlum }, className: 'text-xs text-center mb-2' }, 'add at least 2 titles to snap') : null,
+
+      (winner && !isSpinning) ? h('div', { className: 'flex justify-center mb-6 text-xs' },
+        h('button', { onClick: spin, className: 'lb-btn underline', style: { color: C.hotPinkDeep, fontWeight: 500 } }, 'bend & snap again')
+      ) : null,
+
+      h('div', { className: 'rounded-2xl px-5 py-4 mb-6 text-center', style: { background: '#FFFFFF', border: '1.5px solid ' + C.blush } },
+        h('div', { style: { color: C.gold, fontSize: '10px', letterSpacing: '0.15em', fontWeight: 600, marginBottom: '8px' } }, 'NOW QUOTING'),
+        h('div', { key: quoteIdx, style: { animation: 'lbIn 0.4s ease-out', minHeight: '64px' } },
+          h('p', { style: { fontFamily: DISPLAY_FONT, color: C.plum, fontSize: '19px', lineHeight: 1.3 } }, '\u201C' + QUOTES[quoteIdx].quote + '\u201D'),
+          h('p', { style: { color: C.hotPinkDeep, fontSize: '10px', letterSpacing: '0.1em', fontWeight: 600, marginTop: '8px' } }, QUOTES[quoteIdx].movie.toUpperCase())
+        )
+      ),
+
+      h('div', { className: 'mt-4' },
+        h('div', { className: 'flex gap-2 mb-4' },
+          h('input', {
+            className: 'lb-input flex-1 rounded-full px-4 py-2 text-sm',
+            style: { background: '#FFFFFF', color: C.plum, border: '1.5px solid ' + C.blush },
+            placeholder: 'Add a pick\u2026', value: newTitle,
+            onChange: function (e) { setNewTitle(e.target.value); },
+            onKeyDown: function (e) { if (e.key === 'Enter') addTitle(); }
+          }),
+          h('button', { onClick: addTitle, className: 'lb-btn rounded-full px-3 flex items-center justify-center', style: { background: C.gold }, 'aria-label': 'Add title' },
+            h(PlusIcon)
+          )
+        ),
+
+        h('div', { className: 'rounded-2xl px-5 py-5 text-center mb-4', style: { background: 'linear-gradient(160deg, #FFFFFF, ' + C.blush + ')', border: '1.5px solid ' + C.gold } },
+          h('div', { className: 'flex items-center justify-center gap-3 mb-3' },
+            h('span', { className: 'flex items-center justify-center rounded-full', style: { width: '34px', height: '34px', background: '#FFFFFF', border: '1.5px solid ' + C.goldLight, fontSize: '16px' } }, '\uD83C\uDF93'),
+            h('span', { className: 'flex items-center justify-center rounded-full', style: { width: '34px', height: '34px', background: '#FFFFFF', border: '1.5px solid ' + C.goldLight, fontSize: '15px' } }, '\uD83D\uDC97'),
+            h('span', { className: 'flex items-center justify-center rounded-full', style: { width: '34px', height: '34px', background: '#FFFFFF', border: '1.5px solid ' + C.goldLight, fontSize: '16px' } }, '\u2696\uFE0F')
+          ),
+          h('p', { style: { fontFamily: DISPLAY_FONT, color: C.hotPinkDeep, fontSize: '22px', lineHeight: 1.2 } }, 'Smart, sparkly, and always underestimated.'),
+          h('p', { style: { color: C.gold, fontSize: '10px', letterSpacing: '0.12em', fontWeight: 600, marginTop: '10px' } }, lineup.length + ' MOVIES IN THE RUNNING')
+        ),
+
+        (!loading) ? h('button', { onClick: resetLineup, className: 'lb-btn text-xs underline', style: { color: C.fadedPlum } }, 'reset to the classics') : null,
+
+        (!storageOk) ? h('p', { style: { color: C.fadedPlum }, className: 'text-xs mt-3' }, "your lineup won't be saved between visits right now \u2014 it'll still work for tonight.") : null
+      )
+    )
+  );
+}
+
+var rootEl = document.getElementById('root');
+var root = ReactDOM.createRoot(rootEl);
+root.render(h(LegallyBlondePicker));
+
+} catch (e) {
+  lbShowError(e.message);
+}
+}
+</script>
+</body>
+</html>
